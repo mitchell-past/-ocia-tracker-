@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OCIA Pastoral Tracker | One In Faith</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:         #0e1a2e;
+    --bg-mid:     #162340;
+    --panel:      #1c2d47;
+    --panel-alt:  #213450;
+    --border:     #2a3f60;
+    --border-lt:  #3a5070;
+    --gold:       #c9a84c;
+    --gold-light: #e2c47a;
+    --gold-dim:   #7a6030;
+    --gold-pale:  rgba(201,168,76,0.10);
+    --text:       #e8e0cc;
+    --text-dim:   #9aabbc;
+    --text-muted: #6a7f98;
+    --red:        #c04040;
+    --red-bg:     rgba(192,64,64,0.12);
+    --green:      #2a8a50;
+    --green-bg:   rgba(42,138,80,0.15);
+    --green-light:#6abf88;
+    --amber:      #c9843c;
+    --amber-bg:   rgba(201,132,60,0.12);
+    --track1:     #1a3f70;
+    --track2:     #1a5c3a;
+    --track3:     #6b3a0e;
+    --pastoral:   #5c1a3a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'EB Garamond', Georgia, serif;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--bg-mid);
+    border-bottom: 2px solid var(--gold-dim);
+    padding: 1.2rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+  .header-left h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--gold-light);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .header-left p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-top: 2px;
+  }
+  .save-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.5rem 1.4rem;
+    background: var(--gold-dim);
+    color: var(--gold-light);
+    border: 1px solid var(--gold-dim);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .save-btn:hover { background: #9a7830; color: #fff; }
+  .save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .save-status {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  .save-status.ok  { color: var(--green-light); }
+  .save-status.err { color: var(--red); }
+
+  /* ── Loading / error states ── */
+  .state-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    text-align: center;
+    padding: 2rem;
+  }
+  .state-screen h2 { font-family: 'Cinzel', serif; color: var(--gold-light); margin-bottom: 0.8rem; font-size: 1.1rem; }
+  .state-screen p  { color: var(--text-dim); font-size: 0.9rem; line-height: 1.7; max-width: 480px; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid var(--border);
+    border-top-color: var(--gold); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin-bottom: 1.2rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Main layout ── */
+  .container { max-width: 860px; margin: 0 auto; padding: 2rem 1.4rem 5rem; }
+
+  /* ── Person header card ── */
+  .person-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 1.6rem;
+    overflow: hidden;
+  }
+  .person-card-header {
+    padding: 1rem 1.4rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .person-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--gold-light);
+  }
+  .person-meta {
+    font-size: 0.84rem;
+    color: var(--text-dim);
+    margin-top: 3px;
+  }
+  .track-badge {
+    display: inline-block;
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.9rem;
+    border-radius: 20px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .marriage-flag {
+    background: var(--red-bg);
+    border-left: 3px solid var(--red);
+    border-radius: 0 4px 4px 0;
+    padding: 0.6rem 1rem;
+    font-size: 0.83rem;
+    color: #e08080;
+    margin: 0 1.4rem 1rem;
+  }
+  .person-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0.6rem 1.2rem;
+    padding: 0.8rem 1.4rem 1.2rem;
+    border-top: 1px solid var(--border);
+  }
+  .detail-item p:first-child {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: 'Cinzel', serif;
+    margin-bottom: 2px;
+  }
+  .detail-item p:last-child { font-size: 0.88rem; color: var(--text); }
+
+  /* ── Progress bar ── */
+  .progress-bar-wrap {
+    background: var(--bg-mid);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem 1.4rem;
+    margin-bottom: 1.6rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .progress-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .progress-track {
+    flex: 1;
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--gold-dim);
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .progress-pct {
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    color: var(--gold-light);
+    white-space: nowrap;
+    min-width: 36px;
+    text-align: right;
+  }
+
+  /* ── Phase section ── */
+  .phase {
+    margin-bottom: 1.4rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .phase-header {
+    background: var(--panel-alt);
+    padding: 0.65rem 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+  }
+  .phase-header:hover { background: #253d5a; }
+  .phase-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .phase-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .phase-count { font-size: 0.75rem; color: var(--text-muted); font-style: italic; }
+  .phase-chevron {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    transition: transform 0.2s;
+  }
+  .phase-chevron.open { transform: rotate(180deg); }
+  .phase-body { background: var(--panel); display: none; }
+  .phase-body.open { display: block; }
+
+  /* ── Step row ── */
+  .step-row {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    align-items: start;
+    gap: 0.6rem;
+    padding: 0.9rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .step-row:last-child { border-bottom: none; }
+  .step-row.done { background: rgba(42,138,80,0.05); }
+  .step-row.na   { opacity: 0.38; }
+
+  .step-check {
+    width: 22px; height: 22px;
+    border: 2px solid var(--border-lt);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+    transition: all 0.15s;
+    background: var(--bg-mid);
+  }
+  .step-check:hover { border-color: var(--gold-dim); background: var(--gold-pale); }
+  .step-check.checked {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .step-check.checked::after {
+    content: '✓';
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: sans-serif;
+  }
+  .step-check.na-check {
+    border-color: var(--border);
+    background: transparent;
+    cursor: default;
+    opacity: 0.3;
+  }
+
+  .step-content { min-width: 0; }
+  .step-label {
+    font-size: 0.92rem;
+    color: var(--text);
+    line-height: 1.4;
+    margin-bottom: 0.3rem;
+  }
+  .step-row.done .step-label { color: var(--text-dim); text-decoration: line-through; text-decoration-color: var(--green); }
+  .step-track-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: 'Cinzel', serif;
+    padding: 0.1rem 0.45rem;
+    border-radius: 10px;
+    margin-left: 0.4rem;
+    vertical-align: middle;
+    color: rgba(255,255,255,0.75);
+  }
+  .step-date-note {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 0.35rem;
+  }
+  .step-date {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  .step-note-input {
+    font-family: 'EB Garamond', serif;
+    font-size: 0.84rem;
+    background: var(--bg-mid);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text-dim);
+    padding: 0.2rem 0.5rem;
+    width: 100%;
+    max-width: 340px;
+    transition: border-color 0.2s;
+  }
+  .step-note-input:focus { outline: none; border-color: var(--gold-dim); color: var(--text); }
+  .step-note-input::placeholder { color: var(--text-muted); font-style: italic; }
+
+  .step-actions { display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-end; }
+  .na-btn {
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0.18rem 0.5rem;
+    cursor: pointer;
+    font-family: 'Cinzel', serif;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .na-btn:hover { border-color: var(--text-muted); color: var(--text-dim); }
+  .na-btn.active { border-color: var(--amber); color: var(--amber); }
+
+  /* ── Notes panel at bottom ── */
+  .notes-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-top: 1.6rem;
+    overflow: hidden;
+  }
+  .notes-panel-title {
+    background: var(--panel-alt);
+    border-bottom: 1px solid var(--border);
+    padding: 0.65rem 1.2rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .notes-textarea {
+    width: 100%;
+    font-family: 'EB Garamond', serif;
+    font-size: 0.95rem;
+    background: var(--panel);
+    color: var(--text);
+    border: none;
+    padding: 1rem 1.2rem;
+    min-height: 120px;
+    resize: vertical;
+    line-height: 1.7;
+  }
+  .notes-textarea:focus { outline: none; }
+  .notes-textarea::placeholder { color: var(--text-muted); font-style: italic; }
+
+  /* ── Case ID strip ── */
+  .case-strip {
+    text-align: center;
+    padding: 0.6rem;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-top: 2rem;
+  }
+  .case-strip strong { color: var(--border-lt); font-style: normal; letter-spacing: 0.06em; }
+
+  @media (max-width: 560px) {
+    .step-row { grid-template-columns: 30px 1fr; }
+    .step-actions { display: none; }
+    .header { padding: 1rem; }
+    .person-details { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════
+     CONFIG — fill in your values
+══════════════════════════════ -->
+<script>
+  // ── Google Sheets config ──
+  // Replace with your own values after following the setup guide
+  const SHEET_ID      = '1AGpm5QE0fePRMHQ8D2Vs2zF8COr8eN_KNdEaE9dvND8';
+  const APPS_SCRIPT_URL = 'https://script.google.com/a/macros/stmarysofmelrose.com/s/AKfycby-juUBPdBnoFrLO63VxGO4iTDoQgBgqMrwhrQGKOhYNYf2Dmp9FysFhRUF_I0Nb9EF7A/exec';
+
+  // ── Track color map ──
+  const TRACK_COLORS = {
+    '1':               '#1a3f70',
+    '2-catechized':    '#1a5c3a',
+    '2-conf-only':     '#1a5c3a',
+    '2-uncatechized':  '#1a5c3a',
+    '3-catechized':    '#6b3a0e',
+    '3-uncatechized':  '#6b3a0e',
+    'pastoral-unsure': '#5c1a3a',
+    'pastoral-invalid':'#5c1a3a',
+    'pastoral-doubtful':'#5c1a3a',
+  };
+
+  // ── Step definitions ──
+  // tracks: array of track keys that include this step, or 'all', or 'not-1' etc.
+  // na: whether N/A toggle is available
+  const PHASES = [
+    {
+      id: 'admin',
+      label: 'Administrative',
+      steps: [
+        { id:'intake',       label:'Intake form received and filed',                          tracks:'all' },
+        { id:'contact',      label:'Initial contact made (phone or email)',                   tracks:'all' },
+        { id:'meeting1',     label:'First meeting scheduled and held',                        tracks:'all' },
+        { id:'track-assign', label:'Track formally assigned and communicated to inquirer',    tracks:'all' },
+        { id:'bap-cert-req', label:'Baptismal certificate requested',                         tracks:'not-1' },
+        { id:'bap-cert-rcv', label:'Baptismal certificate received and filed',                tracks:'not-1' },
+        { id:'marriage-rev', label:'Marriage situation reviewed with pastor',                  tracks:'all',  flag:'marriage' },
+        { id:'annulment',    label:'Annulment process initiated (if required)',                tracks:'all',  flag:'marriage', na:true },
+        { id:'sponsor-conf', label:'Sponsor confirmed as practicing Catholic in good standing',tracks:'all' },
+        { id:'sponsor-file', label:'Sponsor information on file',                             tracks:'all' },
+      ]
+    },
+    {
+      id: 'formation',
+      label: 'Formation',
+      steps: [
+        { id:'sessions-beg', label:'Catechetical sessions begun',                             tracks:'all' },
+        { id:'sessions-end', label:'Catechetical formation complete',                         tracks:'all' },
+      ]
+    },
+    {
+      id: 'rites',
+      label: 'Rites & Liturgical Steps',
+      steps: [
+        { id:'acceptance',   label:'Rite of Acceptance into the Order of Catechumens',        tracks:['1'],         tag:'Track 1' },
+        { id:'welcoming',    label:'Rite of Welcoming the Candidates',                        tracks:['2-catechized','2-conf-only','2-uncatechized','3-catechized','3-uncatechized'], na:true, tag:'Tracks 2 & 3' },
+        { id:'sending',      label:'Rite of Sending the Catechumens for Election (parish)',   tracks:['1'],         na:true, tag:'Track 1' },
+        { id:'election',     label:'Rite of Election / Enrollment of Names (cathedral)',      tracks:['1'],         tag:'Track 1' },
+        { id:'call-conv',    label:'Rite of Calling to Continuing Conversion',                tracks:['2-catechized','2-conf-only','2-uncatechized','3-catechized','3-uncatechized'], na:true, tag:'Tracks 2 & 3' },
+        { id:'scrutiny1',    label:'First Scrutiny (3rd Sunday of Lent)',                     tracks:['1'],         tag:'Track 1' },
+        { id:'scrutiny2',    label:'Second Scrutiny (4th Sunday of Lent)',                    tracks:['1'],         tag:'Track 1' },
+        { id:'scrutiny3',    label:'Third Scrutiny (5th Sunday of Lent)',                     tracks:['1'],         tag:'Track 1' },
+        { id:'penitential',  label:'Penitential Rite (2nd Sunday of Lent)',                   tracks:['2-catechized','2-conf-only','2-uncatechized','3-catechized','3-uncatechized'], na:true, tag:'Tracks 2 & 3' },
+        { id:'confession',   label:'Sacramental Confession (Reconciliation)',                 tracks:['2-catechized','2-conf-only','2-uncatechized','3-catechized','3-uncatechized'], na:true, tag:'Tracks 2 & 3' },
+        { id:'holy-sat',     label:'Preparation Rites — Holy Saturday',                      tracks:['1'],         na:true, tag:'Track 1' },
+      ]
+    },
+    {
+      id: 'sacraments',
+      label: 'Sacraments',
+      steps: [
+        { id:'baptism',      label:'Baptism (Easter Vigil)',                                  tracks:['1'],         tag:'Track 1' },
+        { id:'confirmation', label:'Confirmation',                                            tracks:'all' },
+        { id:'eucharist',    label:'First Eucharist',                                         tracks:['1','2-uncatechized','3-catechized','3-uncatechized'] },
+        { id:'reception',    label:'Reception into Full Communion (Profession of Faith)',     tracks:['3-catechized','3-uncatechized'], tag:'Track 3' },
+      ]
+    },
+    {
+      id: 'mystagogy',
+      label: 'Mystagogy & Completion',
+      steps: [
+        { id:'mystagogy',    label:'Mystagogy begun (Eastertime formation)',                  tracks:'all' },
+        { id:'bishop-mass',  label:'Neophyte Mass with bishop',                               tracks:['1'],         na:true, tag:'Track 1' },
+        { id:'anniversary',  label:'Anniversary of initiation acknowledged',                  tracks:'all',         na:true },
+        { id:'file-closed',  label:'File closed and archived',                               tracks:'all' },
+      ]
+    },
+  ];
+</script>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>OCIA Pastoral Tracker</h1>
+    <p id="header-sub">One In Faith Community &nbsp;·&nbsp; Diocese of St. Cloud</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <span class="save-status" id="save-status"></span>
+    <button class="save-btn" id="save-btn" onclick="saveData()" disabled>Save Progress</button>
+  </div>
+</div>
+
+<!-- LOADING STATE -->
+<div class="state-screen" id="screen-loading">
+  <div class="spinner"></div>
+  <h2>Loading case…</h2>
+  <p>Retrieving record from the pastoral database.</p>
+</div>
+
+<!-- ERROR STATE -->
+<div class="state-screen" id="screen-error" style="display:none">
+  <h2>Unable to Load Case</h2>
+  <p id="error-msg">No case ID was found in the URL. This page must be opened from the link in the OCIA inquiry email.</p>
+  <p style="margin-top:1rem;font-size:0.8rem;color:var(--text-muted)">If you believe this is an error, contact the webmaster or check the email link.</p>
+</div>
+
+<!-- SETUP STATE (Apps Script not configured) -->
+<div class="state-screen" id="screen-setup" style="display:none">
+  <h2>Setup Required</h2>
+  <p>The Google Apps Script URL has not been configured yet. Please follow the setup guide included with this file, then update the <code style="background:var(--panel);padding:2px 6px;border-radius:3px;color:var(--gold)">APPS_SCRIPT_URL</code> value at the top of this page.</p>
+</div>
+
+<!-- MAIN TRACKER (hidden until loaded) -->
+<div id="screen-main" style="display:none">
+<div class="container">
+
+  <!-- Person card -->
+  <div class="person-card">
+    <div class="person-card-header">
+      <div>
+        <div class="person-name" id="p-name">—</div>
+        <div class="person-meta" id="p-meta">—</div>
+      </div>
+      <div class="track-badge" id="p-track-badge">—</div>
+    </div>
+    <div id="p-marriage-flag" style="display:none" class="marriage-flag">
+      ⚠ Marriage flag: complex marital situation indicated. Pastoral conversation required before sacraments.
+    </div>
+    <div class="person-details" id="p-details"></div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress-bar-wrap">
+    <span class="progress-label">Progress</span>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <span class="progress-pct" id="progress-pct">0%</span>
+  </div>
+
+  <!-- Phases / steps (rendered by JS) -->
+  <div id="phases-container"></div>
+
+  <!-- General notes -->
+  <div class="notes-panel">
+    <div class="notes-panel-title">Pastoral Notes</div>
+    <textarea class="notes-textarea" id="general-notes" placeholder="General notes, pastoral observations, dates of key conversations…" oninput="markDirty()"></textarea>
+  </div>
+
+  <div class="case-strip">Case ID: <strong id="case-id-display">—</strong></div>
+
+</div>
+</div>
+
+<script>
+/* ══════════════════════════════════════
+   STATE
+══════════════════════════════════════ */
+let caseId   = null;
+let caseData = {};   // { steps:{id:{done,date,note,na}}, notes:'', track:'', person:{} }
+let isDirty  = false;
+
+/* ══════════════════════════════════════
+   INIT
+══════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', async () => {
+  const params = new URLSearchParams(window.location.search);
+  caseId = params.get('id');
+
+  if (!caseId) {
+    show('screen-error');
+    document.getElementById('error-msg').textContent =
+      'No case ID was found in the URL. This page must be opened from the link in the OCIA inquiry email.';
+    return;
+  }
+
+  if (APPS_SCRIPT_URL === 'YOUR_APPS_SCRIPT_WEB_APP_URL') {
+    show('screen-setup');
+    return;
+  }
+
+  document.getElementById('case-id-display').textContent = caseId;
+
+  try {
+    const resp = await fetch(`${APPS_SCRIPT_URL}?id=${encodeURIComponent(caseId)}`);
+    const json = await resp.json();
+    if (json.status === 'ok') {
+      caseData = json.data || {};
+    } else {
+      // New case — start fresh
+      caseData = { steps:{}, notes:'', track:'', person:{}, marriageFlag:false };
+    }
+    renderTracker();
+    show('screen-main');
+  } catch(e) {
+    show('screen-error');
+    document.getElementById('error-msg').textContent =
+      'Could not connect to the pastoral database. Check your internet connection, or verify the Apps Script URL in the tracker configuration.';
+  }
+});
+
+function show(id) {
+  ['screen-loading','screen-error','screen-setup','screen-main'].forEach(s => {
+    document.getElementById(s).style.display = s === id ? (id === 'screen-main' ? 'block' : 'flex') : 'none';
+  });
+}
+
+/* ══════════════════════════════════════
+   RENDER
+══════════════════════════════════════ */
+function renderTracker() {
+  const person = caseData.person || {};
+  const track  = caseData.track  || '';
+  const mFlag  = caseData.marriageFlag || false;
+
+  // Person header
+  document.getElementById('p-name').textContent =
+    person.name || 'Unknown';
+  document.getElementById('p-meta').textContent =
+    [person.phone, person.email].filter(Boolean).join('  ·  ') || '—';
+
+  const badge = document.getElementById('p-track-badge');
+  badge.textContent = caseData.trackLabel || track || '—';
+  badge.style.background = TRACK_COLORS[track] || '#333';
+
+  if (mFlag) document.getElementById('p-marriage-flag').style.display = 'block';
+
+  // Detail grid
+  const details = [
+    { label:'Date of Birth',    value: person.dob       || '—' },
+    { label:'Address',          value: person.address   || '—' },
+    { label:'Baptized',         value: person.baptized  || '—' },
+    { label:'Denomination',     value: person.denom     || '—' },
+    { label:'Confirmed',        value: person.confirmed || '—' },
+    { label:'First Communion',  value: person.communion || '—' },
+    { label:'Sponsor',          value: person.sponsor   || '—' },
+    { label:'Submitted',        value: person.submitted || '—' },
+  ];
+  document.getElementById('p-details').innerHTML = details.map(d =>
+    `<div class="detail-item">
+      <p>${d.label}</p>
+      <p>${d.value}</p>
+    </div>`
+  ).join('');
+
+  // General notes
+  document.getElementById('general-notes').value = caseData.notes || '';
+
+  // Phases
+  const container = document.getElementById('phases-container');
+  container.innerHTML = '';
+  PHASES.forEach(phase => renderPhase(phase, track, mFlag, container));
+
+  updateProgress();
+  document.getElementById('save-btn').disabled = false;
+}
+
+function stepApplies(step, track, mFlag) {
+  if (step.flag === 'marriage' && !mFlag) return false;
+  if (step.tracks === 'all') return true;
+  if (step.tracks === 'not-1') return track !== '1';
+  if (Array.isArray(step.tracks)) return step.tracks.includes(track);
+  return true;
+}
+
+function renderPhase(phase, track, mFlag, container) {
+  const applicable = phase.steps.filter(s => stepApplies(s, track, mFlag));
+  if (applicable.length === 0) return;
+
+  const doneCount = applicable.filter(s => {
+    const st = (caseData.steps||{})[s.id] || {};
+    return st.done && !st.na;
+  }).length;
+
+  const phaseEl = document.createElement('div');
+  phaseEl.className = 'phase';
+  phaseEl.innerHTML = `
+    <div class="phase-header" onclick="togglePhase('${phase.id}')">
+      <span class="phase-title">${phase.label}</span>
+      <span class="phase-meta">
+        <span class="phase-count">${doneCount} / ${applicable.length} complete</span>
+        <span class="phase-chevron open" id="chev-${phase.id}">▲</span>
+      </span>
+    </div>
+    <div class="phase-body open" id="body-${phase.id}"></div>`;
+  container.appendChild(phaseEl);
+
+  const body = phaseEl.querySelector(`#body-${phase.id}`);
+  applicable.forEach(step => {
+    const st    = (caseData.steps||{})[step.id] || {};
+    const done  = !!st.done;
+    const naOn  = !!st.na;
+    const note  = st.note || '';
+    const date  = st.date || '';
+
+    const row = document.createElement('div');
+    row.className = `step-row${done ? ' done' : ''}${naOn ? ' na' : ''}`;
+    row.id = `row-${step.id}`;
+
+    const tagHtml = step.tag
+      ? `<span class="step-track-tag" style="background:${TRACK_COLORS[track]||'#333'}">${step.tag}</span>`
+      : '';
+
+    const naHtml = step.na !== false
+      ? `<button class="na-btn${naOn?' active':''}" onclick="toggleNA('${step.id}')" title="Mark as Not Applicable">${naOn?'N/A ✓':'N/A'}</button>`
+      : '';
+
+    row.innerHTML = `
+      <div class="step-check${done?' checked':''}${naOn?' na-check':''}" id="chk-${step.id}" onclick="toggleStep('${step.id}')"></div>
+      <div class="step-content">
+        <div class="step-label">${step.label}${tagHtml}</div>
+        <div class="step-date-note">
+          ${date ? `<span class="step-date">✓ ${date}</span>` : ''}
+          <input class="step-note-input" type="text" value="${note.replace(/"/g,'&quot;')}"
+            placeholder="Add a note…"
+            oninput="updateNote('${step.id}', this.value)"
+            ${naOn ? 'disabled' : ''}>
+        </div>
+      </div>
+      <div class="step-actions">${naHtml}</div>`;
+    body.appendChild(row);
+  });
+}
+
+/* ══════════════════════════════════════
+   INTERACTIONS
+══════════════════════════════════════ */
+function togglePhase(id) {
+  const body = document.getElementById(`body-${id}`);
+  const chev = document.getElementById(`chev-${id}`);
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+function toggleStep(stepId) {
+  if (!caseData.steps) caseData.steps = {};
+  const st = caseData.steps[stepId] || {};
+  if (st.na) return;
+  st.done = !st.done;
+  st.date = st.done ? new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '';
+  caseData.steps[stepId] = st;
+
+  // Update UI
+  const chk = document.getElementById(`chk-${stepId}`);
+  const row = document.getElementById(`row-${stepId}`);
+  chk.classList.toggle('checked', st.done);
+  row.classList.toggle('done', st.done);
+
+  // Update date display
+  const dateSpans = row.querySelectorAll('.step-date');
+  dateSpans.forEach(s => s.remove());
+  if (st.done) {
+    const dateEl = document.createElement('span');
+    dateEl.className = 'step-date';
+    dateEl.textContent = `✓ ${st.date}`;
+    row.querySelector('.step-date-note').prepend(dateEl);
+  }
+
+  updateProgress();
+  markDirty();
+}
+
+function toggleNA(stepId) {
+  if (!caseData.steps) caseData.steps = {};
+  const st = caseData.steps[stepId] || {};
+  st.na   = !st.na;
+  st.done = false;
+  st.date = '';
+  caseData.steps[stepId] = st;
+
+  const row  = document.getElementById(`row-${stepId}`);
+  const chk  = document.getElementById(`chk-${stepId}`);
+  const naBtn = row.querySelector('.na-btn');
+  const noteInput = row.querySelector('.step-note-input');
+
+  row.classList.toggle('na', st.na);
+  row.classList.remove('done');
+  chk.classList.remove('checked');
+  chk.classList.toggle('na-check', st.na);
+  if (naBtn) naBtn.classList.toggle('active', st.na);
+  if (noteInput) noteInput.disabled = st.na;
+
+  updateProgress();
+  markDirty();
+}
+
+function updateNote(stepId, value) {
+  if (!caseData.steps) caseData.steps = {};
+  if (!caseData.steps[stepId]) caseData.steps[stepId] = {};
+  caseData.steps[stepId].note = value;
+  markDirty();
+}
+
+/* ══════════════════════════════════════
+   PROGRESS
+══════════════════════════════════════ */
+function updateProgress() {
+  const track = caseData.track || '';
+  const mFlag = caseData.marriageFlag || false;
+  let total = 0, done = 0;
+  PHASES.forEach(phase => {
+    phase.steps.forEach(step => {
+      if (!stepApplies(step, track, mFlag)) return;
+      const st = (caseData.steps||{})[step.id] || {};
+      if (st.na) return;
+      total++;
+      if (st.done) done++;
+    });
+  });
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent  = pct + '%';
+
+  // Update all phase counts
+  PHASES.forEach(phase => {
+    const applicable = phase.steps.filter(s => stepApplies(s, track, mFlag));
+    const doneCount  = applicable.filter(s => {
+      const st = (caseData.steps||{})[s.id] || {};
+      return st.done && !st.na;
+    }).length;
+    const countEl = document.querySelector(`#body-${phase.id}`)?.previousElementSibling?.querySelector('.phase-count');
+    if (countEl) countEl.textContent = `${doneCount} / ${applicable.length} complete`;
+  });
+}
+
+/* ══════════════════════════════════════
+   SAVE / LOAD via Google Apps Script
+══════════════════════════════════════ */
+function markDirty() {
+  isDirty = true;
+  const btn = document.getElementById('save-btn');
+  btn.textContent = 'Save Progress ●';
+  btn.style.borderColor = '#c9a84c';
+  document.getElementById('save-status').textContent = 'Unsaved changes';
+  document.getElementById('save-status').className = 'save-status';
+}
+
+async function saveData() {
+  caseData.notes = document.getElementById('general-notes').value;
+  const btn    = document.getElementById('save-btn');
+  const status = document.getElementById('save-status');
+  btn.disabled = true;
+  status.textContent = 'Saving…';
+  status.className   = 'save-status';
+
+  try {
+    const resp = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: caseId, data: caseData }),
+    });
+    const json = await resp.json();
+    if (json.status === 'ok') {
+      isDirty = false;
+      btn.textContent  = 'Save Progress';
+      btn.style.borderColor = '';
+      status.textContent = 'Saved ' + new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+      status.className   = 'save-status ok';
+    } else {
+      throw new Error(json.message || 'Save failed');
+    }
+  } catch(e) {
+    status.textContent = 'Save failed — check connection';
+    status.className   = 'save-status err';
+  }
+  btn.disabled = false;
+}
+
+// Warn on unload if unsaved
+window.addEventListener('beforeunload', e => {
+  if (isDirty) { e.preventDefault(); e.returnValue = ''; }
+});
+</script>
+</body>
+</html>
